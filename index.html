@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#000000">
+  <title>Sana Özel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Dancing+Script:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000000;
+      font-family: 'Cormorant Garamond', 'Times New Roman', serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    #petalCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .vignette {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 35%, rgba(0,0,0,0.75) 100%);
+      pointer-events: none;
+      z-index: 5;
+    }
+    .flash {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(135, 206, 250, 0.3) 0%, transparent 55%);
+      pointer-events: none;
+      z-index: 20;
+      opacity: 0;
+    }
+    .flash.active {
+      animation: flashEffect 0.7s ease-out;
+    }
+    @keyframes flashEffect {
+      0%   { opacity: 0; }
+      12%  { opacity: 1; }
+      100% { opacity: 0; }
+    }
+    .scene {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 1;
+    }
+    .glow {
+      position: absolute;
+      width: 620px;
+      height: 620px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(100, 180, 255, 0.22) 0%, rgba(50, 130, 220, 0.09) 38%, transparent 70%);
+      filter: blur(35px);
+      animation: glowPulse 4.5s ease-in-out infinite;
+      z-index: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+    @keyframes glowPulse {
+      0%, 100% { opacity: 0.5; transform: scale(1); }
+      50%      { opacity: 0.95; transform: scale(1.12); }
+    }
+    .title {
+      font-family: 'Dancing Script', 'Brush Script MT', cursive;
+      font-size: clamp(2rem, 6vw, 3.5rem);
+      color: rgba(210, 235, 255, 0.9);
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      text-shadow: 0 0 30px rgba(100, 180, 255, 0.45), 0 0 60px rgba(100, 180, 255, 0.2);
+      letter-spacing: 3px;
+      z-index: 2;
+      opacity: 0;
+      animation: titleIn 2s ease-out 0.3s forwards;
+    }
+    @keyframes titleIn {
+      from { opacity: 0; transform: translateY(-22px); }
+      to   { opacity: 0.9; transform: translateY(0); }
+    }
+    .bouquet-container {
+      position: relative;
+      z-index: 2;
+      cursor: pointer;
+      opacity: 0;
+      animation: fadeIn 1.5s ease-out 0.8s forwards;
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      outline: none;
+    }
+    .bouquet-container:hover, .bouquet-container:focus-visible {
+      transform: scale(1.06);
+    }
+    .bouquet-container:active {
+      transform: scale(0.95);
+      transition: transform 0.1s;
+    }
+    @keyframes fadeIn { to { opacity: 1; } }
+    .bouquet-inner {
+      width: clamp(250px, 40vw, 400px);
+      animation: float 4.5s ease-in-out infinite;
+      filter: drop-shadow(0 12px 35px rgba(50, 130, 220, 0.3));
+      will-change: transform;
+    }
+    .bouquet-inner svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50%      { transform: translateY(-14px) scale(1.03); }
+    }
+    @keyframes bounce {
+      0%   { transform: scale(1); }
+      25%  { transform: scale(0.87); }
+      55%  { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+    .hint {
+      position: absolute;
+      bottom: 9%;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(200, 230, 255, 0.5);
+      font-size: clamp(0.85rem, 2vw, 1.05rem);
+      font-style: italic;
+      font-weight: 300;
+      letter-spacing: 4px;
+      text-transform: lowercase;
+      z-index: 2;
+      animation: hintPulse 2.5s ease-in-out infinite;
+      white-space: nowrap;
+      transition: opacity 1s ease;
+    }
+    @keyframes hintPulse {
+      0%, 100% { opacity: 0.3; }
+      50%      { opacity: 0.7; }
+    }
+    .hint.hidden { opacity: 0 !important; animation: none; }
+    .message-overlay {
+      position: absolute;
+      bottom: 9%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 1.5s ease;
+      text-align: center;
+      width: 90%;
+      max-width: 620px;
+    }
+    .message-overlay.show { opacity: 1; }
+    .message-text {
+      font-family: 'Dancing Script', 'Brush Script MT', cursive;
+      font-size: clamp(1.3rem, 4.5vw, 2.4rem);
+      color: rgba(235, 245, 255, 0.96);
+      font-weight: 600;
+      text-shadow: 0 0 20px rgba(100, 180, 255, 0.55), 0 0 40px rgba(100, 180, 255, 0.3);
+      line-height: 1.4;
+      letter-spacing: 1px;
+    }
+    @media (max-width: 600px) {
+      .glow { width: 400px; height: 400px; }
+      .hint, .message-overlay { bottom: 7%; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="petalCanvas"></canvas>
+  <div class="vignette"></div>
+  <div class="flash" id="flash"></div>
+
+  <div class="scene">
+    <div class="glow"></div>
+    <h1 class="title">Sana Özel</h1>
+    
+    <div class="bouquet-container" id="bouquet" role="button" tabindex="0" aria-label="Sürpriz için çiçeklere dokun">
+      <div class="bouquet-inner" id="bouquetInner"></div>
+    </div>
+
+    <p class="hint" id="hint">çiçeklere dokun</p>
+
+    <div class="message-overlay" id="messageOverlay">
+      <p class="message-text" id="messageText"></p>
+    </div>
+  </div>
+
+  <script>
+    const CONFIG = {
+      ambientCount: 14,
+      rainPetals: 280,
+      rainRoses: 35,
+      explosionPetals: 70,
+      explosionRoses: 18,
+      maxParticles: 650,
+      messageDuration: 5000,
+    };
+
+    document.getElementById('bouquetInner').innerHTML = `
+      <svg viewBox="0 0 400 500" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <g id="leaf">
+            <path d="M 0,0 Q -15,-20 0,-40 Q 15,-20 0,0 Z" fill="#4a8f4c" />
+            <path d="M 0,0 Q -8,-20 0,-38 Q 8,-20 0,0 Z" fill="#357036" />
+          </g>
+          <g id="blue-flower">
+            <circle cx="0" cy="-14" r="10" fill="#75c2f9" />
+            <circle cx="13" cy="-4" r="10" fill="#75c2f9" />
+            <circle cx="8" cy="11" r="10" fill="#75c2f9" />
+            <circle cx="-8" cy="11" r="10" fill="#75c2f9" />
+            <circle cx="-13" cy="-4" r="10" fill="#75c2f9" />
+            
+            <circle cx="0" cy="-12" r="8" fill="#a6d8fc" />
+            <circle cx="11" cy="-3" r="8" fill="#a6d8fc" />
+            <circle cx="7" cy="9" r="8" fill="#a6d8fc" />
+            <circle cx="-7" cy="9" r="8" fill="#a6d8fc" />
+            <circle cx="-11" cy="-3" r="8" fill="#a6d8fc" />
+            
+            <circle cx="0" cy="0" r="5" fill="#facc31" />
+            <circle cx="0" cy="0" r="2.5" fill="#cf8e11" />
+          </g>
+        </defs>
+
+        <path d="M 120,230 L 200,340 L 280,230 L 240,200 L 200,220 L 160,200 Z" fill="#387a39"/>
+        <path d="M 150,220 L 200,340 L 200,240 Z" fill="#2d612d"/>
+        <path d="M 250,220 L 200,340 L 200,240 Z" fill="#2d612d"/>
+
+        <g transform="translate(130, 240) rotate(-40) scale(1.3)"><use href="#leaf"/></g>
+        <g transform="translate(270, 240) rotate(40) scale(1.3)"><use href="#leaf"/></g>
+        <g transform="translate(160, 210) rotate(-20) scale(1.5)"><use href="#leaf"/></g>
+        <g transform="translate(240, 210) rotate(20) scale(1.5)"><use href="#leaf"/></g>
+        <g transform="translate(190, 180) rotate(-10) scale(1.6)"><use href="#leaf"/></g>
+        <g transform="translate(210, 180) rotate(10) scale(1.6)"><use href="#leaf"/></g>
+
+        <g transform="translate(200, 150) scale(1.4)"><use href="#blue-flower"/></g>
+        <g transform="translate(150, 170) rotate(-15) scale(1.3)"><use href="#blue-flower"/></g>
+        <g transform="translate(250, 170) rotate(15) scale(1.3)"><use href="#blue-flower"/></g>
+        <g transform="translate(120, 210) rotate(-25) scale(1.2)"><use href="#blue-flower"/></g>
+        <g transform="translate(280, 210) rotate(25) scale(1.2)"><use href="#blue-flower"/></g>
+        
+        <g transform="translate(175, 120) rotate(-5) scale(1.2)"><use href="#blue-flower"/></g>
+        <g transform="translate(225, 120) rotate(5) scale(1.2)"><use href="#blue-flower"/></g>
+        <g transform="translate(140, 135) rotate(-20) scale(1)"><use href="#blue-flower"/></g>
+        <g transform="translate(260, 135) rotate(20) scale(1)"><use href="#blue-flower"/></g>
+
+        <g transform="translate(170, 190) rotate(45) scale(1.5)"><use href="#blue-flower"/></g>
+        <g transform="translate(230, 190) rotate(-45) scale(1.5)"><use href="#blue-flower"/></g>
+        <g transform="translate(200, 215) rotate(10) scale(1.6)"><use href="#blue-flower"/></g>
+        <g transform="translate(145, 240) rotate(-10) scale(1.4)"><use href="#blue-flower"/></g>
+        <g transform="translate(255, 240) rotate(10) scale(1.4)"><use href="#blue-flower"/></g>
+
+        <path d="M 170,330 L 150,440 L 195,460 L 250,440 L 230,330 Z" fill="#dbbe74"/>
+        <path d="M 170,330 L 180,450 L 220,445 L 230,330 Z" fill="#e8cf8e"/>
+        <path d="M 160,436 L 195,460 L 180,450 Z" fill="#c4a55c"/>
+        <path d="M 240,436 L 195,460 L 220,445 Z" fill="#c4a55c"/>
+
+        <path d="M 170,330 L 115,260 Q 150,285 200,285 Q 250,285 285,260 L 230,330 Z" fill="#dbbe74"/>
+        <path d="M 170,330 L 130,270 Q 160,300 200,295 Q 240,300 270,270 L 230,330 Z" fill="#e8cf8e"/>
+
+        <path d="M 166,325 Q 200,340 234,325" stroke="#b5943a" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M 168,333 Q 200,348 232,333" stroke="#b5943a" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M 225,330 Q 240,345 255,335 Q 245,350 235,338" stroke="#b5943a" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M 230,332 Q 245,320 260,330 Q 250,315 240,325" stroke="#b5943a" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </svg>
+    `;
+
+    const canvas = document.getElementById('petalCanvas');
+    const ctx = canvas.getContext('2d');
+    let W, H, dpr;
+
+    function resizeCanvas() {
+      dpr = window.devicePixelRatio || 1;
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const PETAL_COLORS = [
+      { light: '#a6d8fc', dark: '#75c2f9' }, { light: '#bce2ff', dark: '#63bbf9' },
+      { light: '#8bcaf7', dark: '#4aaef7' }, { light: '#cceafe', dark: '#5bb4fc' }
+    ];
+    const rand = (min, max) => Math.random() * (max - min) + min;
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+    class Particle {
+      constructor(mode, opts = {}) {
+        this.mode = mode;
+        if (mode === 'explosion') {
+          this.x = opts.x; this.y = opts.y;
+          const a = rand(0, Math.PI * 2); const sp = rand(4, 14);
+          this.vx = Math.cos(a) * sp; this.vy = Math.sin(a) * sp - 4;
+          this.gravity = 0.10; this.drag = 0.96; this.maxLife = rand(60, 120);
+        } else if (mode === 'rain') {
+          const side = Math.random();
+          if (side < 0.55) { this.x = rand(-50, W + 50); this.y = rand(-120, -20); this.vx = rand(-1.5, 1.5); this.vy = rand(1, 3); } 
+          else if (side < 0.78) { this.x = rand(-120, -30); this.y = rand(-50, H * 0.4); this.vx = rand(2, 6); this.vy = rand(0.5, 2); } 
+          else { this.x = rand(W + 30, W + 120); this.y = rand(-50, H * 0.4); this.vx = rand(-6, -2); this.vy = rand(0.5, 2); }
+          this.gravity = 0.008; this.drag = 0.998; this.maxLife = rand(500, 800);
+        } else {
+          this.x = rand(0, W); this.y = rand(-50, -10); this.vx = rand(-0.4, 0.4); this.vy = rand(0.3, 0.7);
+          this.gravity = 0.003; this.drag = 0.999; this.maxLife = rand(600, 1000);
+        }
+        this.type = opts.type || (Math.random() < 0.1 ? 'flower' : 'petal');
+        this.size = this.type === 'flower' ? rand(8, 18) : rand(5, 12);
+        this.rotation = rand(0, Math.PI * 2); this.rotationSpeed = rand(-0.06, 0.06);
+        this.swayAmp = rand(0.3, 1.8); this.swaySpeed = rand(0.008, 0.03); this.swayPhase = rand(0, Math.PI * 2);
+        this.alpha = 1; this.color = pick(PETAL_COLORS); this.life = 0; this.fadeStartY = H * 0.72;
+      }
+      update() {
+        this.life++; this.vy += this.gravity; this.vx *= this.drag;
+        this.x += this.vx + Math.sin(this.life * this.swaySpeed + this.swayPhase) * this.swayAmp;
+        this.y += this.vy; this.rotation += this.rotationSpeed;
+        if (this.y > this.fadeStartY) this.alpha = Math.min(this.alpha, Math.max(0, 1 - ((this.y - this.fadeStartY) / (H - this.fadeStartY)) * 1.8));
+        if (this.mode === 'explosion' && this.life > this.maxLife * 0.5) this.alpha = Math.min(this.alpha, Math.max(0, 1 - (this.life - this.maxLife * 0.5) / (this.maxLife * 0.5)));
+      }
+      draw() {
+        if (this.alpha < 0.01) return;
+        if (this.type === 'flower') drawBlueFlower(this.x, this.y, this.size, this.rotation, this.alpha);
+        else drawPetal(this.x, this.y, this.size, this.rotation, this.alpha, this.color);
+      }
+      isDead() { return this.alpha <= 0.01 || this.y > H + 80; }
+    }
+
+    function drawPetal(x, y, size, rot, alpha, color) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = alpha;
+      const grad = ctx.createLinearGradient(0, -size, 0, size);
+      grad.addColorStop(0, color.light); grad.addColorStop(1, color.dark); ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, -size); ctx.bezierCurveTo(size * 0.7, -size * 0.3, size * 0.55, size * 0.5, 0, size);
+      ctx.bezierCurveTo(-size * 0.55, size * 0.5, -size * 0.7, -size * 0.3, 0, -size); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBlueFlower(x, y, size, rot, alpha) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#75c2f9';
+      for (let i = 0; i < 5; i++) {
+        ctx.save(); ctx.rotate((i / 5) * Math.PI * 2);
+        ctx.beginPath(); ctx.ellipse(0, -size * 0.6, size * 0.4, size * 0.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+      ctx.fillStyle = '#facc31'; ctx.beginPath(); ctx.arc(0, 0, size * 0.25, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#cf8e11'; ctx.beginPath(); ctx.arc(0, 0, size * 0.12, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    let particles = [];
+    for (let i = 0; i < CONFIG.ambientCount; i++) {
+      const p = new Particle('ambient'); p.y = rand(0, H); p.life = rand(0, 300); particles.push(p);
+    }
+
+    function triggerBurst(centerX, centerY) {
+      while (particles.length > CONFIG.maxParticles) particles.shift();
+      for (let i = 0; i < CONFIG.explosionPetals; i++) particles.push(new Particle('explosion', { x: centerX, y: centerY }));
+      for (let i = 0; i < CONFIG.explosionRoses; i++) particles.push(new Particle('explosion', { x: centerX, y: centerY, type: 'flower' }));
+      for (let i = 0; i < CONFIG.rainPetals; i++) particles.push(new Particle('rain'));
+      for (let i = 0; i < CONFIG.rainRoses; i++) particles.push(new Particle('rain', { type: 'flower' }));
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, W, H);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        particles[i].update(); particles[i].draw();
+        if (particles[i].isDead()) particles.splice(i, 1);
+      }
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    const bouquet = document.getElementById('bouquet');
+    const bouquetInner = document.getElementById('bouquetInner');
+    const hint = document.getElementById('hint');
+    const flash = document.getElementById('flash');
+    const messageOverlay = document.getElementById('messageOverlay');
+    const messageText = document.getElementById('messageText');
+
+    const MESSAGES = [
+      'Her taç yaprağı senin için düşüyor yavruummmm',
+      'Bahçemdeki en güzel çiçek sensinnnnn',
+      'Her açan çiçekte gülüşünü görüyorummmm',
+      'Kalbim sadece senin için atıyorrr',
+      'Sonsuza dek benim sevgilimmmmm',
+      'Seni sevmem için bin sebebim var, gülüşün ise sadece bir tanesiiii',
+      'Sen karanlığımda ki tek aydınlıksınnnn',
+      'Sen benim hayatımın anlamısınnnn',
+      'Milyonlarca çiçek arasında bile bi sana bakardımmmm',
+      'Her çiçek bana senin o gülüşünü hatırlatıyoo',
+      'Kalbimin yazdığı şiir sensinnnnn',
+      'Ölüyorum sana olan hasretimleeee'
+    ];
+
+    let clickCount = 0; let messageTimeout = null;
+
+    function handleBouquetClick() {
+      const rect = bouquet.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2; const cy = rect.top + rect.height / 2;
+      triggerBurst(cx, cy);
+      flash.classList.remove('active'); void flash.offsetWidth; flash.classList.add('active');
+      hint.classList.add('hidden');
+      clickCount++;
+      messageText.textContent = MESSAGES[clickCount % MESSAGES.length];
+      messageOverlay.classList.add('show');
+      clearTimeout(messageTimeout);
+      messageTimeout = setTimeout(() => messageOverlay.classList.remove('show'), CONFIG.messageDuration);
+      bouquetInner.style.animation = 'none'; void bouquetInner.offsetWidth;
+      bouquetInner.style.animation = 'bounce 0.6s ease-out, float 4.5s ease-in-out infinite 0.6s';
+    }
+
+    bouquet.addEventListener('click', handleBouquetClick);
+    bouquet.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleBouquetClick(); }
+    });
+    bouquet.addEventListener('contextmenu', e => e.preventDefault());
+  </script>
+</body>
+</html>
