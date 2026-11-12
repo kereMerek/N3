@@ -53,6 +53,54 @@
     .flash.active {
       animation: flashEffect 0.7s ease-out;
     }
+    .intro-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-y: auto;
+      padding: clamp(1.5rem, 6vw, 4rem);
+      background: radial-gradient(ellipse at center, #101a28 0%, #000000 78%);
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.8s ease, visibility 0s;
+    }
+    .intro-overlay.dismissed {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.8s ease, visibility 0s linear 0.8s;
+    }
+    .intro-content {
+      width: min(100%, 760px);
+      margin: auto;
+      text-align: center;
+    }
+    .intro-text {
+      color: rgba(235, 245, 255, 0.96);
+      font-size: clamp(1.2rem, 3.2vw, 1.8rem);
+      font-weight: 300;
+      line-height: 1.65;
+      text-shadow: 0 0 24px rgba(100, 180, 255, 0.22);
+      white-space: pre-line;
+    }
+    .intro-continue {
+      margin-top: 2rem;
+      padding: 0.75rem 1rem;
+      border: 0;
+      background: none;
+      color: rgba(200, 230, 255, 0.72);
+      font: italic 300 clamp(1rem, 2.5vw, 1.25rem) 'Cormorant Garamond', 'Times New Roman', serif;
+      letter-spacing: 3px;
+      cursor: pointer;
+      animation: hintPulse 2.5s ease-in-out infinite;
+    }
+    .intro-continue:focus-visible {
+      outline: 1px solid rgba(200, 230, 255, 0.7);
+      outline-offset: 4px;
+    }
     @keyframes flashEffect {
       0%   { opacity: 0; }
       12%  { opacity: 1; }
@@ -192,6 +240,13 @@
   <canvas id="petalCanvas"></canvas>
   <div class="vignette"></div>
   <div class="flash" id="flash"></div>
+
+  <section class="intro-overlay" id="introOverlay" aria-label="Karşılama" aria-modal="true" role="dialog">
+    <div class="intro-content">
+      <p class="intro-text">Yine senin için heyecanlı heyecanlı yaptığım sitelerden biri. Bana unutma beni çiçeğini çok sevdiğini söylemiştin. Bende yanına gelip bi çiçek veremediğim için böyle bir şey yapmıştım. Hatta sitede ki çiçeği epeyce bi benzetmeye çalışmıştım. Belki bir gün yine beni özlersin yine senin için heyecanla aşkla yaptığım bu sitelere bakmak istersin. Şuan sen bu yazıları okurken yanında değilim belki ama kalbinde olduğuma inanıyorum. Bir gün ansızın yine geri gelmeni çok istiyorum. Yaşadığımız onca şeyden dolayı gelemiyosun belki ama yine yapabiliriz yine el ele verip başarabiliriz hem daha önce yaptık geçmişi arkamızda bıraktık şimdi yine neden yapamayalım ki... Bazen ne yaptığını çok merak ediyorum nasıl olduğunu neler yaşadığını mutsuzsan yanında olup seni mutlu etmeyi sonra da senle o mutluluğu paylaşmayı istiyorum. Bilmiyorum beni ne kadar merak ediyosun ama şuan sana verdiğim sözümü tutuyorum bir ömür sürecek de olsa da yolunu gözleyip geliceğin günü bekliyorum...</p>
+      <button class="intro-continue" id="introContinue" type="button">devam etmek için tıkla</button>
+    </div>
+  </section>
 
   <div class="scene">
     <div class="glow"></div>
@@ -398,6 +453,14 @@
     const flash = document.getElementById('flash');
     const messageOverlay = document.getElementById('messageOverlay');
     const messageText = document.getElementById('messageText');
+    const introOverlay = document.getElementById('introOverlay');
+    const introContinue = document.getElementById('introContinue');
+
+    introContinue.addEventListener('click', () => {
+      introOverlay.classList.add('dismissed');
+      introOverlay.setAttribute('aria-hidden', 'true');
+      introContinue.disabled = true;
+    });
 
     const MESSAGES = [
       'Her taç yaprağı senin için düşüyor yavruummmm',
